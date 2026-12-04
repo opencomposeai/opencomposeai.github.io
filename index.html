@@ -148,8 +148,17 @@
 
   <section class="block" id="run">
     <h2>Run locally</h2>
-    <p>With <a href="https://github.com/ggml-org/llama.cpp" target="_blank" rel="noopener">llama.cpp</a> installed:</p>
+    <p>Pick whichever runtime you already use.</p>
+    <div class="label">llama.cpp</div>
     <pre><code>llama-cli --hf-repo opencompose/compose1 --hf-file compose1-q4_k_m.gguf -cnv</code></pre>
+    <div class="label">Ollama</div>
+    <pre><code>ollama run hf.co/opencompose/compose1:Q4_K_M</code></pre>
+    <div class="label">Python (tensorload)</div>
+    <pre><code>import tensorload as tl
+
+compose1 = tl.from_pretrained("opencompose/compose1")
+response = compose1.chat("Why is the sky blue?")
+print(response)</code></pre>
     <p style="color:var(--muted);font-size:14px;margin:0">Or download the files directly from the <a href="https://huggingface.co/opencompose/compose1/tree/main" target="_blank" rel="noopener">model repository</a>.</p>
   </section>
 
