@@ -3,381 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Try Compose1</title>
+<title>Compose1 · OpenCompose</title>
+<meta name="description" content="Compose1 is a 123M-parameter language model trained from scratch by OpenCompose. It gives short answers and runs in your browser.">
 <link rel="icon" type="image/png" href="logo.png">
 <style>
   :root {
     --bg:#ffffff; --fg:#0a0a0a; --muted:#6b6b6b; --line:#e6e6e6; --soft:#f5f5f5;
-    --inv-bg:#0a0a0a; --inv-fg:#ffffff; --shadow:0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06);
+    --inv-bg:#0a0a0a; --inv-fg:#ffffff;
   }
   :root[data-theme="dark"] {
     --bg:#0a0a0a; --fg:#fafafa; --muted:#9a9a9a; --line:#262626; --soft:#141414;
-    --inv-bg:#fafafa; --inv-fg:#0a0a0a; --shadow:0 1px 2px rgba(0,0,0,.5), 0 8px 24px rgba(0,0,0,.4);
+    --inv-bg:#fafafa; --inv-fg:#0a0a0a;
   }
   * { box-sizing:border-box; }
-  html, body { height:100%; margin:0; }
+  html { scroll-behavior:smooth; }
   body {
-    background:var(--bg); color:var(--fg); display:flex; flex-direction:column;
-    font:16px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    margin:0; background:var(--bg); color:var(--fg);
+    font:16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing:antialiased; transition:background .25s, color .25s;
   }
-  header {
-    display:flex; align-items:center; justify-content:space-between; gap:12px;
-    padding:14px clamp(16px,4vw,32px); border-bottom:1px solid var(--line);
-    position:sticky; top:0; background:var(--bg); z-index:5;
-  }
-  .brand { display:flex; align-items:center; gap:12px; }
-  .logo {
-      width: 38px;
-      height: 38px;
-      flex-shrink: 0;
-      border-radius: 12px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--soft);
-      border: 1px solid var(--line);
-  }
+  a { color:inherit; }
+  .container { max-width:860px; margin:0 auto; padding:0 clamp(16px,4vw,28px); }
 
-  .logo img {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: contain;
-      padding: 4px;
-      border-radius: inherit;
-  }
-  .brand h1 { margin:0; font-size:17px; font-weight:650; letter-spacing:-.02em; }
-  .brand small { display:block; color:var(--muted); font-size:12.5px; margin-top:-2px; }
-  .actions { display:flex; gap:8px; }
+  header { border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:5; }
+  .nav { display:flex; align-items:center; justify-content:space-between; gap:12px; height:64px; }
+  .brand { display:flex; align-items:center; gap:10px; text-decoration:none; font-weight:650; letter-spacing:-.02em; }
+  .logo { width:32px; height:32px; border-radius:10px; overflow:hidden; background:var(--soft);
+          border:1px solid var(--line); display:grid; place-items:center; }
+  .logo img { width:100%; height:100%; object-fit:contain; padding:3px; }
+  .links { display:flex; align-items:center; gap:6px; }
+  .links a { text-decoration:none; color:var(--muted); font-size:14px; padding:6px 10px; border-radius:8px; }
+  .links a:hover { color:var(--fg); background:var(--soft); }
   .icon-btn {
-    border:1px solid var(--line); background:var(--bg); color:var(--fg); height:36px; padding:0 14px;
-    border-radius:999px; font:inherit; font-size:13.5px; cursor:pointer; transition:.15s;
+    border:1px solid var(--line); background:var(--bg); color:var(--fg); height:34px; padding:0 12px;
+    border-radius:999px; font:inherit; font-size:13px; cursor:pointer;
   }
   .icon-btn:hover { background:var(--soft); }
-  main { flex:1; overflow-y:auto; scroll-behavior:smooth; }
-  .wrap { max-width:760px; margin:0 auto; padding:28px clamp(16px,4vw,24px) 12px; }
-  .hero { text-align:center; padding:8vh 0 24px; }
-  .hero h2 { font-size:clamp(30px,6vw,46px); letter-spacing:-.04em; margin:0 0 10px; font-weight:700; }
-  .hero p { color:var(--muted); margin:0 auto; max-width:480px; }
-  .chips { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:28px; }
-  .chip {
-    border:1px solid var(--line); background:var(--bg); color:var(--fg); padding:10px 16px;
-    border-radius:999px; font:inherit; font-size:14px; cursor:pointer; transition:.15s;
+  @media (max-width:560px) { .links a.hide-sm { display:none; } }
+
+  .hero { padding:clamp(56px,12vh,112px) 0 56px; }
+  .hero h1 { font-size:clamp(34px,7vw,56px); line-height:1.05; letter-spacing:-.045em; margin:0 0 18px; font-weight:750; }
+  .hero p { color:var(--muted); font-size:18px; max-width:560px; margin:0; }
+  .cta { display:flex; flex-wrap:wrap; gap:10px; margin-top:32px; }
+  .btn {
+    display:inline-flex; align-items:center; height:44px; padding:0 20px; border-radius:999px;
+    font-size:15px; font-weight:550; text-decoration:none; border:1px solid var(--inv-bg); transition:.15s;
   }
-  .chip:hover { background:var(--inv-bg); color:var(--inv-fg); border-color:var(--inv-bg); transform:translateY(-1px); }
-  .chip:disabled { opacity:.4; pointer-events:none; }
-  .row { display:flex; margin:18px 0; animation:rise .3s ease both; }
-  .row.me { justify-content:flex-end; }
-  .bubble { max-width:85%; padding:12px 16px; border-radius:20px; white-space:pre-wrap; word-wrap:break-word; }
-  .me .bubble { background:var(--inv-bg); color:var(--inv-fg); border-bottom-right-radius:6px; }
-  .bot .bubble { background:var(--soft); border:1px solid var(--line); border-bottom-left-radius:6px; }
-  .dots span { display:inline-block; width:7px; height:7px; margin:0 2px; border-radius:50%;
-               background:var(--muted); animation:blink 1.2s infinite; }
-  .dots span:nth-child(2){ animation-delay:.2s } .dots span:nth-child(3){ animation-delay:.4s }
-  @keyframes blink { 0%,80%,100%{opacity:.25; transform:translateY(0)} 40%{opacity:1; transform:translateY(-3px)} }
-  @keyframes rise { from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none} }
-  #loader { margin:0 auto 8px; max-width:420px; text-align:center; }
-  .bar { height:4px; background:var(--line); border-radius:99px; overflow:hidden; margin-top:10px; }
-  .bar i { display:block; height:100%; width:0; background:var(--inv-bg); transition:width .2s; }
-  #status { font-size:13px; color:var(--muted); }
-  footer { padding:10px clamp(16px,4vw,24px) 18px; background:linear-gradient(transparent, var(--bg) 30%); }
-  .composer {
-    max-width:760px; margin:0 auto; display:flex; align-items:flex-end; gap:8px;
-    border:1px solid var(--line); border-radius:24px; padding:8px 8px 8px 18px; background:var(--bg);
-    box-shadow:var(--shadow); transition:border-color .15s;
+  .btn.primary { background:var(--inv-bg); color:var(--inv-fg); }
+  .btn.primary:hover { opacity:.85; }
+  .btn.ghost { border-color:var(--line); }
+  .btn.ghost:hover { background:var(--soft); }
+
+  .specs { display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .spec { padding:18px 20px; border-right:1px solid var(--line); }
+  .spec:last-child { border-right:0; }
+  .spec b { display:block; font-size:20px; letter-spacing:-.02em; }
+  .spec span { color:var(--muted); font-size:13px; }
+  @media (max-width:640px) {
+    .specs { grid-template-columns:1fr 1fr; }
+    .spec:nth-child(2) { border-right:0; }
+    .spec:nth-child(-n+2) { border-bottom:1px solid var(--line); }
   }
-  .composer:focus-within { border-color:var(--fg); }
-  textarea {
-    flex:1; border:0; outline:0; resize:none; background:transparent; color:var(--fg);
-    font:inherit; max-height:140px; padding:8px 0; line-height:1.5;
+
+  section.block { padding:56px 0 0; }
+  section.block h2 { font-size:22px; letter-spacing:-.02em; margin:0 0 8px; }
+  section.block > p { color:var(--muted); margin:0 0 20px; max-width:620px; }
+
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:720px) { .cards { grid-template-columns:1fr; } }
+  .card { border:1px solid var(--line); border-radius:14px; padding:20px; background:var(--bg); }
+  .card h3 { font-size:15px; margin:0 0 6px; }
+  .card p { color:var(--muted); font-size:14px; margin:0; }
+
+  pre {
+    margin:0 0 12px; padding:16px 18px; background:var(--soft); border:1px solid var(--line);
+    border-radius:12px; overflow-x:auto; font:13.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-  textarea::placeholder { color:var(--muted); }
-  #send {
-    width:40px; height:40px; border-radius:50%; border:0; cursor:pointer; flex:none;
-    background:var(--inv-bg); color:var(--inv-fg); display:grid; place-items:center; transition:.15s;
-  }
-  #send:disabled { opacity:.25; cursor:default; }
-  #send svg { width:18px; height:18px; }
-  .note { text-align:center; color:var(--muted); font-size:12px; margin:10px 0 0; }
-  .note a { color:inherit; }
-  .err { color:#c4271c; }
+  code { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.92em; }
+  .label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin:18px 0 8px; font-weight:600; }
+
+  ul.plain { margin:0; padding-left:20px; color:var(--muted); }
+  ul.plain li { margin:4px 0; }
+
+  footer { margin-top:72px; border-top:1px solid var(--line); padding:24px 0 40px; color:var(--muted); font-size:13px; }
+  footer .row { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; }
+  footer a { text-decoration:none; }
+  footer a:hover { color:var(--fg); }
+  footer .flinks { display:flex; flex-wrap:wrap; gap:16px; }
 </style>
 </head>
 <body>
+
 <header>
-  <div class="brand">
-    <div class="logo"><img src="logo.png" ></div>
-    <div><h1>Compose1</h1><small>123M parameters · runs in your browser</small></div>
-  </div>
-  <div class="actions">
-    <a href="./hallofconfusion.html"><button class="icon-btn">Hall Of Confusion</button></a>
-    <button class="icon-btn" id="clear">New chat</button>
-    <button class="icon-btn" id="theme" aria-label="Toggle theme">Dark</button>
+  <div class="container nav">
+    <a class="brand" href="./">
+      <span class="logo"><img src="logo.png" alt=""></span>
+      <span>OpenCompose</span>
+    </a>
+    <nav class="links">
+      <a href="#about" class="hide-sm">About</a>
+      <a href="#run" class="hide-sm">Run locally</a>
+      <a href="#api" class="hide-sm">API</a>
+      <a href="./chat.html">Chat</a>
+      <button class="icon-btn" id="theme" aria-label="Toggle theme">Dark</button>
+    </nav>
   </div>
 </header>
 
-<main id="main">
-  <div class="wrap">
-    <section class="hero" id="hero">
-      <h2>Ask me anything, briefly.</h2>
-      <p>A small language model trained from scratch to give short answers. Fluent, but often wrong, so treat it as a demo.</p>
-      <div class="chips" id="chips">
-        <button class="chip" disabled>What is the capital of France?</button>
-        <button class="chip" disabled>Why is the sky blue?</button>
-        <button class="chip" disabled>Give me a tip for studying.</button>
-        <button class="chip" disabled>Hello! How are you?</button>
-      </div>
-    </section>
-    <div id="loader">
-      <div id="status">Preparing…</div>
-      <div class="bar"><i id="prog"></i></div>
+<main class="container">
+  <section class="hero">
+    <h1>Compose1</h1>
+    <p>A 123M-parameter language model trained from scratch to give short answers. It runs entirely in your browser, with no server and no account.</p>
+    <div class="cta">
+      <a class="btn primary" href="./chat.html">Open chat</a>
+      <a class="btn ghost" href="https://huggingface.co/opencompose/compose1" target="_blank" rel="noopener">Model on Hugging Face</a>
     </div>
-    <div id="log"></div>
+  </section>
+
+  <div class="specs" aria-label="Model facts">
+    <div class="spec"><b>123M</b><span>parameters</span></div>
+    <div class="spec"><b>~80 MB</b><span>Q4_K_M download</span></div>
+    <div class="spec"><b>512</b><span>token context in chat</span></div>
+    <div class="spec"><b>GGUF</b><span>f16 · q8 · q4</span></div>
   </div>
+
+  <section class="block" id="about">
+    <h2>About</h2>
+    <p>Compose1 is a small research model. It writes fluent sentences but often gets facts wrong, so treat it as a demo rather than a source of information.</p>
+    <div class="cards">
+      <div class="card">
+        <h3>Runs on your device</h3>
+        <p>The chat downloads the model once and runs it in WebAssembly via wllama. Your messages never leave your browser.</p>
+      </div>
+      <div class="card">
+        <h3>Short answers</h3>
+        <p>Trained to reply in a sentence or two. Each message is answered on its own; the chat has no memory of earlier turns.</p>
+      </div>
+      <div class="card">
+        <h3>Open weights</h3>
+        <p>Safetensors and GGUF files are published on Hugging Face, so you can run it with llama.cpp or anything that reads GGUF.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="run">
+    <h2>Run locally</h2>
+    <p>With <a href="https://github.com/ggml-org/llama.cpp" target="_blank" rel="noopener">llama.cpp</a> installed:</p>
+    <pre><code>llama-cli --hf-repo opencompose/compose1 --hf-file compose1-q4_k_m.gguf -cnv</code></pre>
+    <p style="color:var(--muted);font-size:14px;margin:0">Or download the files directly from the <a href="https://huggingface.co/opencompose/compose1/tree/main" target="_blank" rel="noopener">model repository</a>.</p>
+  </section>
+
+  <section class="block" id="api">
+    <h2>Static JSON API</h2>
+    <p>A set of recorded Compose1 answers is served as plain JSON files from this site.</p>
+    <div class="label">Endpoints</div>
+    <pre><code>GET /api/answers.json      all question/answer pairs
+GET /api/count.json        {"count": 96}
+GET /api/answers/{id}.json one entry, id 1–96
+GET /api/random.json       a fixed sample</code></pre>
+    <div class="label">Example</div>
+    <pre><code id="curl">curl -s https://opencomposeai.github.io/api/answers/3.json</code></pre>
+    <p style="color:var(--muted);font-size:14px;margin:0">Files are static, so pick a random entry on your side, e.g. <code>… | jq -c '.[]' | shuf -n 1</code>.</p>
+  </section>
 </main>
 
 <footer>
-  <div class="composer">
-    <textarea id="input" rows="1" placeholder="Message Compose1" disabled></textarea>
-    <button id="send" disabled aria-label="Send">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-    </button>
+  <div class="container row">
+    <span>© <span id="year"></span> OpenCompose</span>
+    <div class="flinks">
+      <a href="./chat.html">Chat</a>
+      <a href="https://huggingface.co/opencompose" target="_blank" rel="noopener">Hugging Face</a>
+      <a href="https://github.com/opencomposeai" target="_blank" rel="noopener">GitHub</a>
+      <a href="./api/answers.json">API</a>
+      <a href="./hallofconfusion.html">Answer archive</a>
+    </div>
   </div>
-  <p class="note">Model: <a href="https://huggingface.co/opencompose/compose1" target="_blank" rel="noopener">opencompose/compose1</a> · downloads once (~80 MB), then runs on your device</p>
-  <p class="note"><a href="./hallofconfusion.html" target="_blank" rel="noopener""">Hall Of Confusion</a> · see how Compose1 got confused</p>
 </footer>
 
-
-<script type="module">
-const $ = (id) => document.getElementById(id);
-
-const log = $('log');
-const input = $('input');
-const sendBtn = $('send');
-const statusEl = $('status');
-const prog = $('prog');
-const hero = $('hero');
-const main = $('main');
-const loader = $('loader');
-
-const VERSION = '3.6.1';
-const BASE = `https://cdn.jsdelivr.net/npm/@wllama/wllama@${VERSION}/esm`;
-
-let ready = false;
-let busy = false;
-
-/* theme */
-const root = document.documentElement;
-
-const saved = (() => {
-  try {
-    return localStorage.getItem('theme');
-  } catch {
-    return null;
-  }
-})();
-
-root.dataset.theme = saved || 'light';
-
-const syncThemeBtn = () => {
-  $('theme').textContent =
-    root.dataset.theme === 'dark' ? 'Light' : 'Dark';
-};
-
-syncThemeBtn();
-
-$('theme').onclick = () => {
-  root.dataset.theme =
-    root.dataset.theme === 'dark' ? 'light' : 'dark';
-
-  try {
-    localStorage.setItem('theme', root.dataset.theme);
-  } catch {}
-
-  syncThemeBtn();
-};
-
-/* UI helpers */
-function addRow(role, html) {
-  hero.style.display = 'none';
-
-  const row = document.createElement('div');
-  row.className = 'row ' + (role === 'user' ? 'me' : 'bot');
-
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
-
-  if (html) bubble.innerHTML = html;
-
-  row.appendChild(bubble);
-  log.appendChild(row);
-
-  main.scrollTop = main.scrollHeight;
-
-  return bubble;
-}
-
-function setBusy(value) {
-  busy = value;
-
-  input.disabled = !ready || value;
-  sendBtn.disabled = !ready || value || !input.value.trim();
-
-  document.querySelectorAll('.chip').forEach(chip => {
-    chip.disabled = !ready || value;
-  });
-}
-
-/* input */
-input.addEventListener('input', () => {
-  input.style.height = 'auto';
-  input.style.height =
-    Math.min(input.scrollHeight, 140) + 'px';
-
-  sendBtn.disabled =
-    !ready || busy || !input.value.trim();
-});
-
-input.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-
-    if (!sendBtn.disabled) {
-      ask(input.value);
-    }
-  }
-});
-
-sendBtn.onclick = () => ask(input.value);
-
-document.querySelectorAll('.chip').forEach(chip => {
-  chip.onclick = () => ask(chip.textContent);
-});
-
-/* clear chat */
-$('clear').onclick = () => {
-  if (busy) return;
-
-  log.innerHTML = '';
-  hero.style.display = '';
-};
-
-/* model */
-let wllama;
-
-async function init() {
-  try {
-    statusEl.textContent = 'Loading runtime…';
-
-    const { Wllama } = await import(`${BASE}/index.js`);
-
-    wllama = new Wllama({
-      default: `${BASE}/wasm/wllama.wasm`
-    });
-
-    await wllama.loadModelFromHF(
-      {
-        repo: 'opencompose/compose1',
-        file: 'compose1-q4_k_m.gguf'
-      },
-      {
-        n_ctx: 512,
-
-        progressCallback: ({ loaded, total }) => {
-          const p = total
-            ? Math.round((loaded / total) * 100)
-            : 0;
-
-          prog.style.width = p + '%';
-          statusEl.textContent =
-            `Downloading model… ${p}%`;
-        }
-      }
-    );
-
-    ready = true;
-
-    loader.style.display = 'none';
-
-    setBusy(false);
-
-    input.placeholder = 'Message Compose1';
-    input.focus();
-
-  } catch (e) {
-    console.error(e);
-
-    statusEl.innerHTML =
-      '<span class="err">Could not load the model: ' +
-      String(e).replace(/</g, '&lt;') +
-      '</span>';
-  }
-}
-
-/* independent messages - NO MEMORY */
-async function ask(text) {
-  text = text.trim();
-
-  if (!text || !ready || busy) return;
-
-  input.value = '';
-  input.style.height = 'auto';
-
-  setBusy(true);
-
-  // Display user message
-  const userBubble = addRow('user');
-  userBubble.textContent = text;
-
-  // Display loading animation
-  const botBubble = addRow(
-    'assistant',
-    '<span class="dots"><span></span><span></span><span></span></span>'
-  );
-
-  try {
-    const res = await wllama.createChatCompletion({
-      // Only the current message is sent to the model.
-      messages: [
-        {
-          role: 'user',
-          content: text
-        }
-      ],
-
-      max_tokens: 60,
-      temperature: 0.6,
-      top_k: 40
-    });
-
-    const reply =
-      (res.choices[0].message.content || '').trim() ||
-      '(no answer)';
-
-    botBubble.textContent = reply;
-
-  } catch (e) {
-    console.error(e);
-
-    botBubble.innerHTML =
-      '<span class="err">Error: ' +
-      String(e).replace(/</g, '&lt;') +
-      '</span>';
-  }
-
-  setBusy(false);
-
-  main.scrollTop = main.scrollHeight;
-  input.focus();
-}
-
-/* start */
-setBusy(true);
-input.placeholder = 'Loading model…';
-
-init();
+<script>
+  const root = document.documentElement, btn = document.getElementById('theme');
+  try { root.dataset.theme = localStorage.getItem('theme') || 'light'; } catch {}
+  const sync = () => btn.textContent = root.dataset.theme === 'dark' ? 'Light' : 'Dark';
+  sync();
+  btn.onclick = () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+    sync();
+  };
+  document.getElementById('year').textContent = new Date().getFullYear();
 </script>
 </body>
 </html>

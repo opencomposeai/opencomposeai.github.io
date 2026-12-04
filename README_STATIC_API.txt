@@ -36,4 +36,6 @@ curl, not on the server. For true GET /api/random behavior, use a serverless fun
 (e.g. a Cloudflare Worker) or a small backend.
 
 The included HTML Hall of Confusion remains available at:
-  /compose1_hall_of_confusion_updated.html
+  /hallofconfusion.html
+
+The chat demo is at /chat.html and the homepage at /.
