@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chat · Compose1</title>
-<meta name="description" content="Chat with Compose1, a small language model that runs entirely in your browser.">
+<title>Chat · OpenCompose</title>
+<meta name="description" content="Chat with Compose1 or Compose2, small language models that run entirely in your browser.">
 <link rel="icon" type="image/png" href="logo.png">
 <style>
   :root {
@@ -51,7 +51,8 @@
   }
   .brand h1 { margin:0; font-size:17px; font-weight:650; letter-spacing:-.02em; }
   .brand small { display:block; color:var(--muted); font-size:12.5px; margin-top:-2px; }
-  .actions { display:flex; gap:8px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  select.icon-btn { padding-right:10px; }
   .icon-btn {
     border:1px solid var(--line); background:var(--bg); color:var(--fg); height:36px; padding:0 14px;
     border-radius:999px; font:inherit; font-size:13.5px; cursor:pointer; transition:.15s;
@@ -108,11 +109,15 @@
 </head>
 <body>
 <header>
-  <a class="brand" href="./" aria-label="Compose1 home">
+  <a class="brand" href="./" aria-label="OpenCompose home">
     <div class="logo"><img src="logo.png" alt=""></div>
-    <div><h1>Compose1</h1><small>123M parameters · runs in your browser</small></div>
+    <div><h1 id="mname">Compose1</h1><small id="msub">123M parameters · runs in your browser</small></div>
   </a>
   <div class="actions">
+    <select class="icon-btn" id="model" aria-label="Model">
+      <option value="compose1">Compose1</option>
+      <option value="compose2">Compose2</option>
+    </select>
     <button class="icon-btn" id="clear">New chat</button>
     <button class="icon-btn" id="theme" aria-label="Toggle theme">Dark</button>
   </div>
@@ -140,12 +145,12 @@
 
 <footer>
   <div class="composer">
-    <textarea id="input" rows="1" aria-label="Message" placeholder="Message Compose1" disabled></textarea>
+    <textarea id="input" rows="1" aria-label="Message" placeholder="Message Compose" disabled></textarea>
     <button id="send" disabled aria-label="Send">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
     </button>
   </div>
-  <p class="note">Model: <a href="https://huggingface.co/opencompose/compose1" target="_blank" rel="noopener">opencompose/compose1</a> · downloads once (~80 MB), then runs on your device</p>
+  <p class="note" id="note"></p>
 </footer>
 
 
@@ -160,6 +165,31 @@ const prog = $('prog');
 const hero = $('hero');
 const main = $('main');
 const loader = $('loader');
+
+const MODELS = {
+  compose1: {
+    name: 'Compose1', repo: 'opencompose/compose1', file: 'compose1-q4_k_m.gguf',
+    params: '123M', size: '~80 MB', ctx: 512, maxTokens: 60, memory: false,
+  },
+  compose2: {
+    name: 'Compose2', repo: 'opencompose/compose2', file: 'compose2-q4_k_m.gguf',
+    params: '197M', size: '~130 MB', ctx: 1024, maxTokens: 120, memory: true,
+  },
+};
+const params = new URLSearchParams(location.search);
+const key = MODELS[params.get('model')] ? params.get('model') : 'compose1';
+const M = MODELS[key];
+const history = []; // only used when M.memory is true
+
+$('model').value = key;
+$('mname').textContent = M.name;
+$('msub').textContent = `${M.params} parameters · runs in your browser`;
+$('note').innerHTML =
+  `Model: <a href="https://huggingface.co/${M.repo}" target="_blank" rel="noopener">${M.repo}</a> · downloads once (${M.size}), then runs on your device`;
+document.title = `Chat · ${M.name}`;
+input.placeholder = `Message ${M.name}`;
+// switching model reloads the page so the old model is freed from memory
+$('model').onchange = () => { location.search = '?model=' + $('model').value; };
 
 const VERSION = '3.6.1';
 const BASE = `https://cdn.jsdelivr.net/npm/@wllama/wllama@${VERSION}/esm`;
@@ -260,6 +290,7 @@ $('clear').onclick = () => {
   if (busy) return;
 
   log.innerHTML = '';
+  history.length = 0;
   hero.style.display = '';
 };
 
@@ -278,11 +309,11 @@ async function init() {
 
     await wllama.loadModelFromHF(
       {
-        repo: 'opencompose/compose1',
-        file: 'compose1-q4_k_m.gguf'
+        repo: M.repo,
+        file: M.file
       },
       {
-        n_ctx: 512,
+        n_ctx: M.ctx,
 
         progressCallback: ({ loaded, total }) => {
           const p = total
@@ -291,7 +322,7 @@ async function init() {
 
           prog.style.width = p + '%';
           statusEl.textContent =
-            `Downloading model… ${p}%`;
+            `Downloading ${M.name}… ${p}%`;
         }
       }
     );
@@ -302,7 +333,7 @@ async function init() {
 
     setBusy(false);
 
-    input.placeholder = 'Message Compose1';
+    input.placeholder = `Message ${M.name}`;
     input.focus();
 
   } catch (e) {
@@ -315,7 +346,7 @@ async function init() {
   }
 }
 
-/* independent messages - NO MEMORY */
+/* Compose1: independent messages (no memory). Compose2: short multi-turn history. */
 async function ask(text) {
   text = text.trim();
 
@@ -337,16 +368,21 @@ async function ask(text) {
   );
 
   try {
-    const res = await wllama.createChatCompletion({
+    let messages;
+    if (M.memory) {
+      history.push({ role: 'user', content: text });
+      // keep the last few turns so we stay inside the context window
+      while (history.length > 6) history.shift();
+      messages = history.slice();
+    } else {
       // Only the current message is sent to the model.
-      messages: [
-        {
-          role: 'user',
-          content: text
-        }
-      ],
+      messages = [{ role: 'user', content: text }];
+    }
 
-      max_tokens: 60,
+    const res = await wllama.createChatCompletion({
+      messages,
+
+      max_tokens: M.maxTokens,
       temperature: 0.6,
       top_k: 40
     });
@@ -356,6 +392,7 @@ async function ask(text) {
       '(no answer)';
 
     botBubble.textContent = reply;
+    if (M.memory) history.push({ role: 'assistant', content: reply });
 
   } catch (e) {
     console.error(e);

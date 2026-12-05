@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Compose1 · OpenCompose</title>
-<meta name="description" content="Compose1 is a 123M-parameter language model trained from scratch by OpenCompose. It gives short answers and runs in your browser.">
+<title>OpenCompose · Compose1 &amp; Compose2</title>
+<meta name="description" content="Compose1 (123M) and Compose2 (197M) are small language models trained from scratch by OpenCompose. They give short answers and run in your browser.">
 <link rel="icon" type="image/png" href="logo.png">
 <style>
   :root {
@@ -70,7 +70,7 @@
   section.block > p { color:var(--muted); margin:0 0 20px; max-width:620px; }
 
   .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-  @media (max-width:720px) { .cards { grid-template-columns:1fr; } }
+  @media (max-width:720px) { .cards, .cards[style] { grid-template-columns:1fr !important; } }
   .card { border:1px solid var(--line); border-radius:14px; padding:20px; background:var(--bg); }
   .card h3 { font-size:15px; margin:0 0 6px; }
   .card p { color:var(--muted); font-size:14px; margin:0; }
@@ -101,6 +101,7 @@
       <span>OpenCompose</span>
     </a>
     <nav class="links">
+      <a href="#models" class="hide-sm">Models</a>
       <a href="#about" class="hide-sm">About</a>
       <a href="#run" class="hide-sm">Run locally</a>
       <a href="#api" class="hide-sm">API</a>
@@ -115,7 +116,8 @@
     <h1>Compose1</h1>
     <p>A 123M-parameter language model trained from scratch to give short answers. It runs entirely in your browser, with no server and no account.</p>
     <div class="cta">
-      <a class="btn primary" href="./chat.html">Open chat</a>
+      <a class="btn ghost" href="./chat.html">Open Compose1 chat</a>
+      <a class="btn primary" href="./chat.html?model=compose2">Try Compose2</a>
       <a class="btn ghost" href="https://huggingface.co/opencompose/compose1" target="_blank" rel="noopener">Model on Hugging Face</a>
     </div>
   </section>
@@ -127,9 +129,40 @@
     <div class="spec"><b>GGUF</b><span>f16 · q8 · q4</span></div>
   </div>
 
+  <section class="block" id="models">
+    <h2>Models</h2>
+    <p>Two small models, both trained from scratch and both runnable right here in the browser.</p>
+    <div class="cards" style="grid-template-columns:repeat(2,1fr)">
+      <div class="card">
+        <h3>Compose1</h3>
+        <p>123M parameters, ~80 MB Q4_K_M download, 512-token context. Answers each message on its own.</p>
+        <div class="cta" style="margin-top:16px">
+          <a class="btn ghost" style="height:38px;padding:0 16px;font-size:14px" href="./chat.html?model=compose1">Chat</a>
+          <a class="btn ghost" style="height:38px;padding:0 16px;font-size:14px" href="https://huggingface.co/opencompose/compose1" target="_blank" rel="noopener">Hugging Face</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Compose2 <span style="color:var(--muted);font-weight:400">· new</span></h3>
+        <p>197M parameters, Llama architecture, ~130 MB Q4_K_M download, 1024-token context. Gives concise answers (1&ndash;4 sentences) and follows short multi-turn conversations.</p>
+        <div class="cta" style="margin-top:16px">
+          <a class="btn primary" style="height:38px;padding:0 16px;font-size:14px" href="./chat.html?model=compose2">Chat</a>
+          <a class="btn ghost" style="height:38px;padding:0 16px;font-size:14px" href="https://huggingface.co/opencompose/compose2" target="_blank" rel="noopener">Hugging Face</a>
+        </div>
+      </div>
+    </div>
+    <div class="label">Compose2 facts</div>
+    <div class="specs" aria-label="Compose2 facts">
+      <div class="spec"><b>197M</b><span>parameters</span></div>
+      <div class="spec"><b>~130 MB</b><span>Q4_K_M download</span></div>
+      <div class="spec"><b>1024</b><span>token context</span></div>
+      <div class="spec"><b>GGUF</b><span>f16 &middot; q8 &middot; q4</span></div>
+    </div>
+    <p style="color:var(--muted);font-size:14px;margin:12px 0 0">Compose2 was pre-trained on about 0.8B tokens (FineWeb-Edu, Cosmopedia, FineMath, Simple Wikipedia, TinyStories) and fine-tuned on concise-answer chat data. Like Compose1, it is fluent but often wrong. Treat it as a demo. Apache-2.0; check the training dataset licenses before commercial use.</p>
+  </section>
+
   <section class="block" id="about">
     <h2>About</h2>
-    <p>Compose1 is a small research model. It writes fluent sentences but often gets facts wrong, so treat it as a demo rather than a source of information.</p>
+    <p>Compose1 and Compose2 are small research models. It writes fluent sentences but often gets facts wrong, so treat it as a demo rather than a source of information.</p>
     <div class="cards">
       <div class="card">
         <h3>Runs on your device</h3>
@@ -137,7 +170,7 @@
       </div>
       <div class="card">
         <h3>Short answers</h3>
-        <p>Trained to reply in a sentence or two. Each message is answered on its own; the chat has no memory of earlier turns.</p>
+        <p>Trained to reply in a sentence or two. Compose1 answers each message on its own; Compose2 can follow a short conversation.</p>
       </div>
       <div class="card">
         <h3>Open weights</h3>
@@ -149,17 +182,32 @@
   <section class="block" id="run">
     <h2>Run locally</h2>
     <p>Pick whichever runtime you already use.</p>
-    <div class="label">llama.cpp</div>
+    <div class="label">Compose1 &middot; llama.cpp</div>
     <pre><code>llama-cli --hf-repo opencompose/compose1 --hf-file compose1-q4_k_m.gguf -cnv</code></pre>
-    <div class="label">Ollama</div>
+    <div class="label">Compose1 &middot; Ollama</div>
     <pre><code>ollama run hf.co/opencompose/compose1:Q4_K_M</code></pre>
-    <div class="label">Python (tensorload)</div>
+    <div class="label">Compose1 &middot; Python (tensorload)</div>
     <pre><code>import tensorload as tl
 
 compose1 = tl.from_pretrained("opencompose/compose1")
 response = compose1.chat("Why is the sky blue?")
 print(response)</code></pre>
-    <p style="color:var(--muted);font-size:14px;margin:0">Or download the files directly from the <a href="https://huggingface.co/opencompose/compose1/tree/main" target="_blank" rel="noopener">model repository</a>.</p>
+    <div class="label">Compose2 &middot; llama.cpp</div>
+    <pre><code>llama-cli --hf-repo opencompose/compose2 --hf-file compose2-q4_k_m.gguf -cnv</code></pre>
+    <div class="label">Compose2 &middot; Ollama</div>
+    <pre><code>ollama run hf.co/opencompose/compose2:Q4_K_M</code></pre>
+    <div class="label">Compose2 &middot; Transformers</div>
+    <pre><code>from transformers import AutoTokenizer, AutoModelForCausalLM
+
+tok = AutoTokenizer.from_pretrained("opencompose/compose2")
+model = AutoModelForCausalLM.from_pretrained("opencompose/compose2")
+ids = tok.apply_chat_template(
+    [{"role": "user", "content": "What is the capital of France?"}],
+    add_generation_prompt=True, return_tensors="pt", return_dict=True)
+out = model.generate(**ids, max_new_tokens=60, do_sample=True,
+                     temperature=0.6, top_k=40, repetition_penalty=1.1)
+print(tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True))</code></pre>
+    <p style="color:var(--muted);font-size:14px;margin:0">Or download the files directly from the <a href="https://huggingface.co/opencompose/compose1/tree/main" target="_blank" rel="noopener">Compose1</a> or <a href="https://huggingface.co/opencompose/compose2/tree/main" target="_blank" rel="noopener">Compose2</a> repository.</p>
   </section>
 
   <section class="block" id="api">
