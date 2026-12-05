@@ -197,16 +197,10 @@ print(response)</code></pre>
     <div class="label">Compose2 &middot; Ollama</div>
     <pre><code>ollama run hf.co/opencompose/compose2:Q4_K_M</code></pre>
     <div class="label">Compose2 &middot; Transformers</div>
-    <pre><code>from transformers import AutoTokenizer, AutoModelForCausalLM
+    <pre><code>import tensorload as tl
 
-tok = AutoTokenizer.from_pretrained("opencompose/compose2")
-model = AutoModelForCausalLM.from_pretrained("opencompose/compose2")
-ids = tok.apply_chat_template(
-    [{"role": "user", "content": "What is the capital of France?"}],
-    add_generation_prompt=True, return_tensors="pt", return_dict=True)
-out = model.generate(**ids, max_new_tokens=60, do_sample=True,
-                     temperature=0.6, top_k=40, repetition_penalty=1.1)
-print(tok.decode(out[0][ids["input_ids"].shape[1]:], skip_special_tokens=True))</code></pre>
+compose1 = tl.from_pretrained("opencompose/compose2")
+response = compose1.chat("What is 2+2?")</code></pre>
     <p style="color:var(--muted);font-size:14px;margin:0">Or download the files directly from the <a href="https://huggingface.co/opencompose/compose1/tree/main" target="_blank" rel="noopener">Compose1</a> or <a href="https://huggingface.co/opencompose/compose2/tree/main" target="_blank" rel="noopener">Compose2</a> repository.</p>
   </section>
 
