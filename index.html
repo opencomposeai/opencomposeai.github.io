@@ -196,11 +196,12 @@ print(response)</code></pre>
     <pre><code>llama-cli --hf-repo opencompose/compose2 --hf-file compose2-q4_k_m.gguf -cnv</code></pre>
     <div class="label">Compose2 &middot; Ollama</div>
     <pre><code>ollama run hf.co/opencompose/compose2:Q4_K_M</code></pre>
-    <div class="label">Compose2 &middot; Transformers</div>
+    <div class="label">Compose2 &middot; Python (tensorload)</div>
     <pre><code>import tensorload as tl
 
-compose1 = tl.from_pretrained("opencompose/compose2")
-response = compose1.chat("What is 2+2?")</code></pre>
+compose2 = tl.from_pretrained("opencompose/compose2")
+response = compose2.chat("What is 2+2?")
+print(response)</code></pre>
     <p style="color:var(--muted);font-size:14px;margin:0">Or download the files directly from the <a href="https://huggingface.co/opencompose/compose1/tree/main" target="_blank" rel="noopener">Compose1</a> or <a href="https://huggingface.co/opencompose/compose2/tree/main" target="_blank" rel="noopener">Compose2</a> repository.</p>
   </section>
 
