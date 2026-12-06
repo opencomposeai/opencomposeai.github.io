@@ -16,15 +16,17 @@
     --inv-bg:#fafafa; --inv-fg:#0a0a0a;
   }
   * { box-sizing:border-box; }
-  html { scroll-behavior:smooth; }
+  html { scroll-behavior:smooth; scroll-padding-top:80px; }
   body {
     margin:0; background:var(--bg); color:var(--fg);
     font:16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing:antialiased; transition:background .25s, color .25s;
   }
   a { color:inherit; }
+  :focus-visible { outline:2px solid var(--fg); outline-offset:2px; }
   .container { max-width:860px; margin:0 auto; padding:0 clamp(16px,4vw,28px); }
 
+  /* Header */
   header { border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:5; }
   .nav { display:flex; align-items:center; justify-content:space-between; gap:12px; height:64px; }
   .brand { display:flex; align-items:center; gap:10px; text-decoration:none; font-weight:650; letter-spacing:-.02em; }
@@ -35,61 +37,74 @@
   .links a { text-decoration:none; color:var(--muted); font-size:14px; padding:6px 10px; border-radius:8px; }
   .links a:hover { color:var(--fg); background:var(--soft); }
   .icon-btn {
-    border:1px solid var(--line); background:var(--bg); color:var(--fg); height:34px; padding:0 12px;
-    border-radius:999px; font:inherit; font-size:13px; cursor:pointer;
+    border:1px solid var(--line); background:var(--bg); color:var(--fg); height:34px; padding:0 14px;
+    border-radius:999px; font:inherit; font-size:13px; cursor:pointer; min-width:64px;
   }
   .icon-btn:hover { background:var(--soft); }
   @media (max-width:560px) { .links a.hide-sm { display:none; } }
 
-  .hero { padding:clamp(56px,12vh,112px) 0 56px; }
+  /* Hero */
+  .hero { padding:clamp(56px,12vh,112px) 0 24px; }
   .hero h1 { font-size:clamp(34px,7vw,56px); line-height:1.05; letter-spacing:-.045em; margin:0 0 18px; font-weight:750; }
   .hero p { color:var(--muted); font-size:18px; max-width:560px; margin:0; }
   .cta { display:flex; flex-wrap:wrap; gap:10px; margin-top:32px; }
   .btn {
-    display:inline-flex; align-items:center; height:44px; padding:0 20px; border-radius:999px;
+    display:inline-flex; align-items:center; justify-content:center; height:44px; padding:0 20px; border-radius:999px;
     font-size:15px; font-weight:550; text-decoration:none; border:1px solid var(--inv-bg); transition:.15s;
+    white-space:nowrap;
   }
   .btn.primary { background:var(--inv-bg); color:var(--inv-fg); }
   .btn.primary:hover { opacity:.85; }
   .btn.ghost { border-color:var(--line); }
   .btn.ghost:hover { background:var(--soft); }
+  .btn.sm { height:38px; padding:0 16px; font-size:14px; }
 
-  .specs { display:grid; grid-template-columns:repeat(4,1fr); border:1px solid var(--line); border-radius:16px; overflow:hidden; }
-  .spec { padding:18px 20px; border-right:1px solid var(--line); }
-  .spec:last-child { border-right:0; }
-  .spec b { display:block; font-size:20px; letter-spacing:-.02em; }
-  .spec span { color:var(--muted); font-size:13px; }
-  @media (max-width:640px) {
-    .specs { grid-template-columns:1fr 1fr; }
-    .spec:nth-child(2) { border-right:0; }
-    .spec:nth-child(-n+2) { border-bottom:1px solid var(--line); }
-  }
-
-  section.block { padding:56px 0 0; }
+  /* Sections */
+  section.block { padding:64px 0 0; }
   section.block h2 { font-size:22px; letter-spacing:-.02em; margin:0 0 8px; }
-  section.block > p { color:var(--muted); margin:0 0 20px; max-width:620px; }
+  section.block > p { color:var(--muted); margin:0 0 24px; max-width:620px; }
+  .note { color:var(--muted); font-size:14px; margin:16px 0 0; max-width:620px; }
 
+  /* Cards */
   .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
-  @media (max-width:720px) { .cards, .cards[style] { grid-template-columns:1fr !important; } }
-  .card { border:1px solid var(--line); border-radius:14px; padding:20px; background:var(--bg); }
+  .cards.two { grid-template-columns:repeat(2,1fr); }
+  @media (max-width:720px) { .cards, .cards.two { grid-template-columns:1fr; } }
+  .card { border:1px solid var(--line); border-radius:14px; padding:20px; background:var(--bg);
+          display:flex; flex-direction:column; }
   .card h3 { font-size:15px; margin:0 0 6px; }
   .card p { color:var(--muted); font-size:14px; margin:0; }
+  .card .cta { margin-top:auto; padding-top:20px; }
+  .tag { color:var(--muted); font-weight:400; }
 
+  /* Model facts inside cards */
+  .facts { display:grid; grid-template-columns:1fr 1fr; gap:1px; background:var(--line);
+           border:1px solid var(--line); border-radius:10px; overflow:hidden; margin:16px 0 0; }
+  .facts div { background:var(--bg); padding:10px 12px; }
+  .facts dt { font-size:12px; color:var(--muted); }
+  .facts dd { margin:0; font-weight:600; font-size:15px; letter-spacing:-.01em; }
+
+  /* Code */
   pre {
     margin:0 0 12px; padding:16px 18px; background:var(--soft); border:1px solid var(--line);
     border-radius:12px; overflow-x:auto; font:13.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   code { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.92em; }
-  .label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin:18px 0 8px; font-weight:600; }
+  .label { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin:20px 0 8px; font-weight:600; }
+  .run-group { margin-top:32px; }
+  .run-group h3 { font-size:17px; letter-spacing:-.02em; margin:0 0 4px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  .run-group:first-of-type { margin-top:0; }
 
-  ul.plain { margin:0; padding-left:20px; color:var(--muted); }
-  ul.plain li { margin:4px 0; }
-
-  footer { margin-top:72px; border-top:1px solid var(--line); padding:24px 0 40px; color:var(--muted); font-size:13px; }
+  /* Footer */
+  footer { margin-top:80px; border-top:1px solid var(--line); padding:24px 0 40px; color:var(--muted); font-size:13px; }
   footer .row { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; }
   footer a { text-decoration:none; }
   footer a:hover { color:var(--fg); }
   footer .flinks { display:flex; flex-wrap:wrap; gap:16px; }
+
+  @media (prefers-reduced-motion:reduce) {
+    html { scroll-behavior:auto; }
+    * { transition:none !important; }
+  }
 </style>
 </head>
 <body>
@@ -100,7 +115,7 @@
       <span class="logo"><img src="logo.png" alt=""></span>
       <span>OpenCompose</span>
     </a>
-    <nav class="links">
+    <nav class="links" aria-label="Main">
       <a href="#models" class="hide-sm">Models</a>
       <a href="#about" class="hide-sm">About</a>
       <a href="#run" class="hide-sm">Run locally</a>
@@ -113,56 +128,54 @@
 
 <main class="container">
   <section class="hero">
-    <h1>Compose1</h1>
-    <p>A 123M-parameter language model trained from scratch to give short answers. It runs entirely in your browser, with no server and no account.</p>
+    <h1>Compose1 and Compose2</h1>
+    <p>Small language models trained from scratch to give short answers. They run entirely in your browser, with no server and no account.</p>
     <div class="cta">
-      <a class="btn ghost" href="./chat.html">Open Compose1 chat</a>
-      <a class="btn primary" href="./chat.html?model=compose2">Try Compose2</a>
-      <a class="btn ghost" href="https://huggingface.co/opencompose/compose1" target="_blank" rel="noopener">Model on Hugging Face</a>
+      <a class="btn primary" href="./chat.html?model=compose2">Chat with Compose2</a>
+      <a class="btn ghost" href="./chat.html?model=compose1">Chat with Compose1</a>
+      <a class="btn ghost" href="https://huggingface.co/opencompose" target="_blank" rel="noopener">Hugging Face</a>
     </div>
   </section>
-
-  <div class="specs" aria-label="Model facts">
-    <div class="spec"><b>123M</b><span>parameters</span></div>
-    <div class="spec"><b>~80 MB</b><span>Q4_K_M download</span></div>
-    <div class="spec"><b>512</b><span>token context in chat</span></div>
-    <div class="spec"><b>GGUF</b><span>f16 · q8 · q4</span></div>
-  </div>
 
   <section class="block" id="models">
     <h2>Models</h2>
     <p>Two small models, both trained from scratch and both runnable right here in the browser.</p>
-    <div class="cards" style="grid-template-columns:repeat(2,1fr)">
+    <div class="cards two">
       <div class="card">
         <h3>Compose1</h3>
-        <p>123M parameters, ~80 MB Q4_K_M download, 512-token context. Answers each message on its own.</p>
-        <div class="cta" style="margin-top:16px">
-          <a class="btn ghost" style="height:38px;padding:0 16px;font-size:14px" href="./chat.html?model=compose1">Chat</a>
-          <a class="btn ghost" style="height:38px;padding:0 16px;font-size:14px" href="https://huggingface.co/opencompose/compose1" target="_blank" rel="noopener">Hugging Face</a>
+        <p>Answers each message on its own.</p>
+        <dl class="facts">
+          <div><dt>Parameters</dt><dd>123M</dd></div>
+          <div><dt>Q4_K_M download</dt><dd>~80 MB</dd></div>
+          <div><dt>Context</dt><dd>512 tokens</dd></div>
+          <div><dt>Formats</dt><dd>GGUF f16, q8, q4</dd></div>
+        </dl>
+        <div class="cta">
+          <a class="btn ghost sm" href="./chat.html?model=compose1">Chat</a>
+          <a class="btn ghost sm" href="https://huggingface.co/opencompose/compose1" target="_blank" rel="noopener">Hugging Face</a>
         </div>
       </div>
       <div class="card">
-        <h3>Compose2 <span style="color:var(--muted);font-weight:400">· new</span></h3>
-        <p>197M parameters, Llama architecture, ~130 MB Q4_K_M download, 1024-token context. Gives concise answers (1&ndash;4 sentences) and follows short multi-turn conversations.</p>
-        <div class="cta" style="margin-top:16px">
-          <a class="btn primary" style="height:38px;padding:0 16px;font-size:14px" href="./chat.html?model=compose2">Chat</a>
-          <a class="btn ghost" style="height:38px;padding:0 16px;font-size:14px" href="https://huggingface.co/opencompose/compose2" target="_blank" rel="noopener">Hugging Face</a>
+        <h3>Compose2 <span class="tag">· new</span></h3>
+        <p>Llama architecture. Gives concise answers (1&ndash;4 sentences) and follows short multi-turn conversations.</p>
+        <dl class="facts">
+          <div><dt>Parameters</dt><dd>197M</dd></div>
+          <div><dt>Q4_K_M download</dt><dd>~130 MB</dd></div>
+          <div><dt>Context</dt><dd>1024 tokens</dd></div>
+          <div><dt>Formats</dt><dd>GGUF f16, q8, q4</dd></div>
+        </dl>
+        <div class="cta">
+          <a class="btn primary sm" href="./chat.html?model=compose2">Chat</a>
+          <a class="btn ghost sm" href="https://huggingface.co/opencompose/compose2" target="_blank" rel="noopener">Hugging Face</a>
         </div>
       </div>
     </div>
-    <div class="label">Compose2 facts</div>
-    <div class="specs" aria-label="Compose2 facts">
-      <div class="spec"><b>197M</b><span>parameters</span></div>
-      <div class="spec"><b>~130 MB</b><span>Q4_K_M download</span></div>
-      <div class="spec"><b>1024</b><span>token context</span></div>
-      <div class="spec"><b>GGUF</b><span>f16 &middot; q8 &middot; q4</span></div>
-    </div>
-    <p style="color:var(--muted);font-size:14px;margin:12px 0 0">Compose2 was pre-trained on about 0.8B tokens (FineWeb-Edu, Cosmopedia, FineMath, Simple Wikipedia, TinyStories) and fine-tuned on concise-answer chat data. Like Compose1, it is fluent but often wrong. Treat it as a demo. Apache-2.0; check the training dataset licenses before commercial use.</p>
+    <p class="note">Compose2 was pre-trained on about 0.8B tokens (FineWeb-Edu, Cosmopedia, FineMath, Simple Wikipedia, TinyStories) and fine-tuned on concise-answer chat data. Like Compose1, it is fluent but often wrong, so treat it as a demo. Apache-2.0; check the training dataset licenses before commercial use.</p>
   </section>
 
   <section class="block" id="about">
     <h2>About</h2>
-    <p>Compose1 and Compose2 are small research models. It writes fluent sentences but often gets facts wrong, so treat it as a demo rather than a source of information.</p>
+    <p>Compose1 and Compose2 are small research models. They write fluent sentences but often get facts wrong, so treat them as demos rather than sources of information.</p>
     <div class="cards">
       <div class="card">
         <h3>Runs on your device</h3>
@@ -174,7 +187,7 @@
       </div>
       <div class="card">
         <h3>Open weights</h3>
-        <p>Safetensors and GGUF files are published on Hugging Face, so you can run it with llama.cpp or anything that reads GGUF.</p>
+        <p>Safetensors and GGUF files are published on Hugging Face, so you can run them with llama.cpp or anything that reads GGUF.</p>
       </div>
     </div>
   </section>
@@ -182,27 +195,36 @@
   <section class="block" id="run">
     <h2>Run locally</h2>
     <p>Pick whichever runtime you already use.</p>
-    <div class="label">Compose1 &middot; llama.cpp</div>
-    <pre><code>llama-cli --hf-repo opencompose/compose1 --hf-file compose1-q4_k_m.gguf -cnv</code></pre>
-    <div class="label">Compose1 &middot; Ollama</div>
-    <pre><code>ollama run hf.co/opencompose/compose1:Q4_K_M</code></pre>
-    <div class="label">Compose1 &middot; Python (tensorload)</div>
-    <pre><code>import tensorload as tl
+
+    <div class="run-group">
+      <h3>Compose1</h3>
+      <div class="label">llama.cpp</div>
+      <pre><code>llama-cli --hf-repo opencompose/compose1 --hf-file compose1-q4_k_m.gguf -cnv</code></pre>
+      <div class="label">Ollama</div>
+      <pre><code>ollama run hf.co/opencompose/compose1:Q4_K_M</code></pre>
+      <div class="label">Python (tensorload)</div>
+      <pre><code>import tensorload as tl
 
 compose1 = tl.from_pretrained("opencompose/compose1")
 response = compose1.chat("Why is the sky blue?")
 print(response)</code></pre>
-    <div class="label">Compose2 &middot; llama.cpp</div>
-    <pre><code>llama-cli --hf-repo opencompose/compose2 --hf-file compose2-q4_k_m.gguf -cnv</code></pre>
-    <div class="label">Compose2 &middot; Ollama</div>
-    <pre><code>ollama run hf.co/opencompose/compose2:Q4_K_M</code></pre>
-    <div class="label">Compose2 &middot; Python (tensorload)</div>
-    <pre><code>import tensorload as tl
+    </div>
+
+    <div class="run-group">
+      <h3>Compose2</h3>
+      <div class="label">llama.cpp</div>
+      <pre><code>llama-cli --hf-repo opencompose/compose2 --hf-file compose2-q4_k_m.gguf -cnv</code></pre>
+      <div class="label">Ollama</div>
+      <pre><code>ollama run hf.co/opencompose/compose2:Q4_K_M</code></pre>
+      <div class="label">Python (tensorload)</div>
+      <pre><code>import tensorload as tl
 
 compose2 = tl.from_pretrained("opencompose/compose2")
 response = compose2.chat("What is 2+2?")
 print(response)</code></pre>
-    <p style="color:var(--muted);font-size:14px;margin:0">Or download the files directly from the <a href="https://huggingface.co/opencompose/compose1/tree/main" target="_blank" rel="noopener">Compose1</a> or <a href="https://huggingface.co/opencompose/compose2/tree/main" target="_blank" rel="noopener">Compose2</a> repository.</p>
+    </div>
+
+    <p class="note">Or download the files directly from the <a href="https://huggingface.co/opencompose/compose1/tree/main" target="_blank" rel="noopener">Compose1</a> or <a href="https://huggingface.co/opencompose/compose2/tree/main" target="_blank" rel="noopener">Compose2</a> repository.</p>
   </section>
 
   <section class="block" id="api">
@@ -215,7 +237,7 @@ GET /api/answers/{id}.json one entry, id 1–96
 GET /api/random.json       a fixed sample</code></pre>
     <div class="label">Example</div>
     <pre><code id="curl">curl -s https://opencomposeai.github.io/api/answers/3.json</code></pre>
-    <p style="color:var(--muted);font-size:14px;margin:0">Files are static, so pick a random entry on your side, e.g. <code>… | jq -c '.[]' | shuf -n 1</code>.</p>
+    <p class="note">Files are static, so pick a random entry on your side, e.g. <code>… | jq -c '.[]' | shuf -n 1</code>.</p>
   </section>
 </main>
 
