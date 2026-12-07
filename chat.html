@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chat · OpenCompose</title>
-<meta name="description" content="Chat with Compose1 or Compose2, small language models that run entirely in your browser.">
+<meta name="description" content="Chat with Compose1, Compose2 or Compose3, small language models that run entirely in your browser.">
 <link rel="icon" type="image/png" href="logo.png">
 <style>
   :root {
@@ -117,6 +117,7 @@
     <select class="icon-btn" id="model" aria-label="Model">
       <option value="compose1">Compose1</option>
       <option value="compose2">Compose2</option>
+      <option value="compose3">Compose3</option>
     </select>
     <button class="icon-btn" id="clear">New chat</button>
     <button class="icon-btn" id="theme" aria-label="Toggle theme">Dark</button>
@@ -127,7 +128,7 @@
   <div class="wrap">
     <section class="hero" id="hero">
       <h2>Ask me anything, briefly.</h2>
-      <p>A small language model trained from scratch to give short answers. Fluent, but often wrong, so treat it as a demo.</p>
+      <p>A small language model trained to give short answers. Fluent, but often wrong, so treat it as a demo.</p>
       <div class="chips" id="chips">
         <button class="chip" disabled>What is the capital of France?</button>
         <button class="chip" disabled>Why is the sky blue?</button>
@@ -173,6 +174,10 @@ const MODELS = {
   },
   compose2: {
     name: 'Compose2', repo: 'opencompose/compose2', file: 'compose2-q4_k_m.gguf',
+    params: '197M', size: '~130 MB', ctx: 1024, maxTokens: 120, memory: true,
+  },
+  compose3: {
+    name: 'Compose3', repo: 'opencompose/compose3', file: 'compose3-q4_k_m.gguf',
     params: '197M', size: '~130 MB', ctx: 1024, maxTokens: 120, memory: true,
   },
 };
@@ -346,7 +351,7 @@ async function init() {
   }
 }
 
-/* Compose1: independent messages (no memory). Compose2: short multi-turn history. */
+/* Compose1: independent messages (no memory). Compose2/3: short multi-turn history. */
 async function ask(text) {
   text = text.trim();
 
