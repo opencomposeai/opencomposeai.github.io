@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Image Lab · OpenCompose</title>
-<meta name="description" content="Generate images with Render1, a small text-to-image model that runs in your browser.">
+<meta name="description" content="Generate images with Render1 and Render2, small text-to-image models that run in your browser.">
 <link rel="icon" type="image/png" href="logo.png">
 <style>
   :root {
@@ -66,6 +66,11 @@
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0; }
   .chip { border:1px solid var(--line); background:var(--bg); color:var(--fg); border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; }
   .chip:hover { background:var(--soft); }
+  .seg { display:flex; gap:8px; margin:0 0 16px; }
+  .seg-btn { border:1px solid var(--line); background:var(--bg); color:var(--fg); border-radius:999px; padding:7px 16px; font:inherit; font-size:14px; font-weight:550; cursor:pointer; }
+  .seg-btn:hover { background:var(--soft); }
+  .seg-btn[aria-pressed="true"] { background:var(--inv-bg); color:var(--inv-fg); border-color:var(--inv-bg); }
+  .seg-btn:disabled { opacity:.45; cursor:default; }
   button.btn { cursor:pointer; font-family:inherit; }
   button.btn:disabled { opacity:.35; cursor:default; }
   .btn[hidden] { display:none; }
@@ -106,24 +111,25 @@
 
 <main class="container">
   <h1>Image Lab</h1>
-  <p class="lead">Generate 256×256 images with Render1, running on your own device. Your prompts never leave your browser.</p>
+  <p class="lead">Generate 256×256 images with Render1 or Render2, running on your own device. Your prompts never leave your browser.</p>
 
   <div class="lab">
     <div>
+      <label id="model-label">Model</label>
+      <div class="seg" role="group" aria-labelledby="model-label">
+        <button class="seg-btn" data-model="render1" aria-pressed="true">Render1</button>
+        <button class="seg-btn" data-model="render2" aria-pressed="false">Render2</button>
+      </div>
       <label for="prompt">Prompt</label>
       <textarea id="prompt">a mountain lake at sunset</textarea>
-      <div class="chips">
-        <button class="chip">a mountain lake at sunset</button>
-        <button class="chip">a red barn in a snowy field</button>
-        <button class="chip">a bowl of fresh strawberries</button>
-      </div>
+      <div class="chips" id="chips"></div>
       <div class="opts">
         <div><label for="steps">Steps</label><input id="steps" type="number" min="10" max="60" value="30"></div>
         <div><label for="cfg">Guidance</label><input id="cfg" type="number" min="1" max="12" step="0.5" value="5"></div>
         <div><label for="seed">Seed</label><input id="seed" type="number" min="0" placeholder="random"></div>
       </div>
       <button class="btn primary" id="go">Generate</button>
-      <p class="note">The first run downloads about 600 MB, which your browser then tries to cache. Uses your GPU through WebGPU, or falls back to the much slower CPU.</p>
+      <p class="note">The first run of each model downloads about <span id="size">600 MB</span>, which your browser then tries to cache. Uses your GPU through WebGPU, or falls back to the much slower CPU.</p>
     </div>
     <div>
       <canvas id="out" width="256" height="256" role="img" aria-label="Generated image"></canvas>
@@ -133,8 +139,8 @@
     </div>
   </div>
 
-  <p class="note">Render1 is experimental: images are soft, and faces, hands, text and complex prompts often fail. It has no safety checker.
-    <a href="https://huggingface.co/opencompose/render1" target="_blank" rel="noopener">Model on Hugging Face</a></p>
+  <p class="note"><span id="model-note"></span>
+    <a id="hf" href="https://huggingface.co/opencompose/render1" target="_blank" rel="noopener">Model on Hugging Face</a></p>
 </main>
 
 <footer>
@@ -143,7 +149,8 @@
     <div class="flinks">
       <a href="./">Home</a>
       <a href="./chat.html">Chat</a>
-      <a href="https://huggingface.co/opencompose/render1" target="_blank" rel="noopener">Hugging Face</a>
+      <a href="https://huggingface.co/opencompose/render1" target="_blank" rel="noopener">Render1</a>
+      <a href="https://huggingface.co/opencompose/render2" target="_blank" rel="noopener">Render2</a>
       <a href="https://github.com/opencomposeai" target="_blank" rel="noopener">GitHub</a>
     </div>
   </div>
@@ -164,7 +171,25 @@
 
 <script type="module">
 const $ = (id) => document.getElementById(id);
-const MODEL = 'https://huggingface.co/opencompose/render1/resolve/main/web';
+const HF = 'https://huggingface.co/opencompose';
+const MODELS = {
+  render1: {
+    name: 'Render1', size: '600 MB', cfg: 5, cache: 'render1-v2', predict: 'v_prediction',
+    prompts: ['a mountain lake at sunset', 'a red barn in a snowy field', 'a bowl of fresh strawberries'],
+    note: 'Render1 is experimental: images are soft, and faces, hands, text and complex prompts often fail. It has no safety checker.',
+  },
+  render2: {
+    name: 'Render2', size: '700 MB', cfg: 4, cache: 'render2-v1', predict: 'epsilon',
+    prompts: ['a portrait photo of a smiling woman with long brown hair',
+              'a portrait photo of an old man with a white beard',
+              'a portrait photo of a young man with short dark hair'],
+    note: 'Render2 was trained from scratch on about 2k face portraits, so it only makes face-style images. Start prompts with “a portrait photo of”. It has no safety checker.',
+  },
+};
+const param = new URLSearchParams(location.search).get('model');
+let current = MODELS[param] ? param : 'render1';
+let busy = false;
+const base = () => `${HF}/${current}/resolve/main`;
 const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
 const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
 const EOS = 49407;
@@ -181,16 +206,16 @@ const status = (text, fraction, error) => {
 };
 
 async function download(name) {
-  const url = `${MODEL}/${name}.onnx`;
+  const url = `${base()}/web/${name}.onnx`;
   let cache;
   try {
-    cache = await caches.open('render1-v2');
+    cache = await caches.open(MODELS[current].cache);
     const hit = await cache.match(url);
     if (hit) return new Uint8Array(await hit.arrayBuffer());
   } catch {}
 
   const res = await fetch(url);
-  if (res.status === 404) throw new Error('The browser (ONNX) files for Render1 have not been published yet.');
+  if (res.status === 404) throw new Error(`The browser (ONNX) files for ${MODELS[current].name} have not been published yet.`);
   if (!res.ok) throw new Error(`Download failed (${res.status}) for ${name}.onnx`);
 
   const total = Number(res.headers.get('content-length')) || 0;
@@ -243,6 +268,25 @@ function tokenize(text) {
   return [...ids, ...Array(77 - ids.length).fill(EOS)];
 }
 
+// Prediction type and betas come from each repo's scheduler_config.json (with a per-model fallback)
+const schedulers = {};
+async function scheduler(key) {
+  if (schedulers[key]) return schedulers[key];
+  const cfg = { prediction_type: MODELS[key].predict, beta_start: 0.00085, beta_end: 0.012 };
+  try {
+    const res = await fetch(`${HF}/${key}/resolve/main/scheduler/scheduler_config.json`);
+    if (res.ok) {
+      const j = await res.json();
+      if (j.prediction_type) cfg.prediction_type = j.prediction_type;
+      if (!j.beta_schedule || j.beta_schedule === 'scaled_linear') {
+        if (Number.isFinite(j.beta_start)) cfg.beta_start = j.beta_start;
+        if (Number.isFinite(j.beta_end)) cfg.beta_end = j.beta_end;
+      }
+    }
+  } catch {}
+  return schedulers[key] = cfg;
+}
+
 // Seeded standard normal noise (mulberry32 + Box-Muller)
 function noise(n, seed) {
   let a = seed >>> 0;
@@ -256,11 +300,11 @@ function noise(n, seed) {
     Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()));
 }
 
-/* DPM-Solver++ (2M) with v-prediction, matching the repo's scheduler_config.json */
-async function sample(x, steps, predictV) {
+/* DPM-Solver++ (2M), v- or epsilon-prediction depending on the model's scheduler_config.json */
+async function sample(x, steps, predictV, sched) {
   const ac = [];
   for (let i = 0, p = 1; i < 1000; i++) {
-    const b = Math.sqrt(0.00085) + (Math.sqrt(0.012) - Math.sqrt(0.00085)) * i / 999;
+    const b = Math.sqrt(sched.beta_start) + (Math.sqrt(sched.beta_end) - Math.sqrt(sched.beta_start)) * i / 999;
     p *= 1 - b * b;
     ac.push(p);
   }
@@ -269,11 +313,12 @@ async function sample(x, steps, predictV) {
   const alpha = (s) => 1 / Math.sqrt(s * s + 1);
   const lambda = (s) => -Math.log(s);
 
+  const eps = sched.prediction_type === 'epsilon';
   let prev = null;
   for (let i = 0; i < steps; i++) {
     const v = await predictV(x, ts[i], i);
     const s = sigma[i], next = sigma[i + 1], a = alpha(s);
-    const x0 = x.map((xi, k) => a * xi - s * a * v[k]);
+    const x0 = x.map((xi, k) => eps ? (xi - s * a * v[k]) / a : a * xi - s * a * v[k]);
 
     if (next === 0) return x0;
 
@@ -296,13 +341,17 @@ async function generate() {
 
   const clamp = (v, lo, hi, d) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
   const steps = Math.round(clamp(parseFloat($('steps').value), 10, 60, 30));
-  const cfg = clamp(parseFloat($('cfg').value), 1, 12, 5);
+  const key = current;
+  const cfg = clamp(parseFloat($('cfg').value), 1, 12, MODELS[key].cfg);
   const typed = parseInt($('seed').value, 10);
   const seed = Number.isFinite(typed) ? typed : Math.floor(Math.random() * 1e9);
 
   $('go').disabled = true;
+  busy = true;
+  document.querySelectorAll('.seg-btn').forEach(b => b.disabled = true);
   try {
     await load();
+    const sched = await scheduler(key);
     status('Reading prompt…', 0);
     const ids = Int32Array.from([...tokenize(''), ...tokenize(prompt)]);
     const { hidden_states } = await sessions.text_encoder.run({
@@ -328,7 +377,7 @@ async function generate() {
       });
       const o = await out_sample.getData();
       return x.map((_, k) => o[k] + cfg * (o[n + k] - o[k]));
-    });
+    }, sched);
 
     status(CPU ? 'Decoding image… this can take a few minutes on CPU' : 'Decoding image…', 1);
     const { image } = await sessions.vae_decoder.run({
@@ -343,26 +392,64 @@ async function generate() {
     $('out').getContext('2d').putImageData(img, 0, 0);
     $('out').setAttribute('aria-label', prompt);
     $('save').href = $('out').toDataURL('image/png');
+    $('save').download = `${key}.png`;
     $('save').hidden = false;
     status(`Done · seed ${seed}`, 1);
   } catch (e) {
     console.error(e);
     if (!CPU && /createBuffer|memory|adapter|device|GPU/i.test(e.message || String(e))) {
       status('Your GPU cannot run this model. Switching to CPU…', 0, true);
-      setTimeout(() => { location.search = '?device=cpu'; }, 2000);
+      setTimeout(() => { location.search = `?device=cpu&model=${key}`; }, 2000);
       return;
     }
     status(e.message || String(e), 0, true);
   }
   $('go').disabled = false;
+  busy = false;
+  document.querySelectorAll('.seg-btn').forEach(b => b.disabled = false);
 }
 
+function showModel(key, prev) {
+  const m = MODELS[key];
+  document.querySelectorAll('.seg-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.model === key)));
+  $('chips').replaceChildren(...m.prompts.map(p => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.textContent = p;
+    b.onclick = () => { $('prompt').value = p; };
+    return b;
+  }));
+  // swap the prompt and guidance only if the person has not changed them
+  if (!prev || MODELS[prev].prompts.includes($('prompt').value.trim())) $('prompt').value = m.prompts[0];
+  if (!prev || parseFloat($('cfg').value) === MODELS[prev].cfg) $('cfg').value = m.cfg;
+  $('size').textContent = m.size;
+  $('model-note').textContent = m.note;
+  $('hf').href = `${HF}/${key}`;
+}
+
+async function setModel(key) {
+  if (busy || key === current) return;
+  const prev = current;
+  current = key;
+  // free the previous model's memory
+  for (const n of Object.keys(sessions)) {
+    try { await sessions[n].release(); } catch {}
+    delete sessions[n];
+  }
+  showModel(key, prev);
+  status(CPU ? 'CPU mode: slower, expect several minutes per image. Click Generate.' : '', 0);
+  const u = new URL(location.href);
+  u.searchParams.set('model', key);
+  history.replaceState(null, '', u);
+}
+
+document.querySelectorAll('.seg-btn').forEach(b => b.onclick = () => setModel(b.dataset.model));
+showModel(current);
 $('go').onclick = generate;
 if (CPU) {
   $('steps').value = 15;
   status('CPU mode: slower, expect several minutes per image. Click Generate.');
 }
-document.querySelectorAll('.chip').forEach(c => c.onclick = () => { $('prompt').value = c.textContent; });
 </script>
 </body>
 </html>
