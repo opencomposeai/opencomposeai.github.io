@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Lab · OpenCompose</title>
+<meta name="description" content="Generate images with Render1, a small text-to-image model that runs in your browser.">
+<link rel="icon" type="image/png" href="logo.png">
+<style>
+  :root {
+    --bg:#ffffff; --fg:#0a0a0a; --muted:#6b6b6b; --line:#e6e6e6; --soft:#f5f5f5;
+    --inv-bg:#0a0a0a; --inv-fg:#ffffff;
+  }
+  :root[data-theme="dark"] {
+    --bg:#0a0a0a; --fg:#fafafa; --muted:#9a9a9a; --line:#262626; --soft:#141414;
+    --inv-bg:#fafafa; --inv-fg:#0a0a0a;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; scroll-padding-top:80px; }
+  body {
+    margin:0; background:var(--bg); color:var(--fg);
+    font:16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing:antialiased; transition:background .25s, color .25s;
+  }
+  a { color:inherit; }
+  :focus-visible { outline:2px solid var(--fg); outline-offset:2px; }
+  .container { max-width:860px; margin:0 auto; padding:0 clamp(16px,4vw,28px); }
+
+  /* Header */
+  header { border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:5; }
+  .nav { display:flex; align-items:center; justify-content:space-between; gap:12px; height:64px; }
+  .brand { display:flex; align-items:center; gap:10px; text-decoration:none; font-weight:650; letter-spacing:-.02em; }
+  .logo { width:32px; height:32px; border-radius:10px; overflow:hidden; background:var(--soft);
+          border:1px solid var(--line); display:grid; place-items:center; }
+  .logo img { width:100%; height:100%; object-fit:contain; padding:3px; }
+  .links { display:flex; align-items:center; gap:6px; }
+  .links a { text-decoration:none; color:var(--muted); font-size:14px; padding:6px 10px; border-radius:8px; }
+  .links a:hover { color:var(--fg); background:var(--soft); }
+  .icon-btn {
+    border:1px solid var(--line); background:var(--bg); color:var(--fg); height:34px; padding:0 14px;
+    border-radius:999px; font:inherit; font-size:13px; cursor:pointer; min-width:64px;
+  }
+  .icon-btn:hover { background:var(--soft); }
+  @media (max-width:560px) { .links a.hide-sm { display:none; } }
+
+  .btn {
+    display:inline-flex; align-items:center; justify-content:center; height:44px; padding:0 20px; border-radius:999px;
+    font-size:15px; font-weight:550; text-decoration:none; border:1px solid var(--inv-bg); transition:.15s;
+    white-space:nowrap;
+  }
+  .btn.primary { background:var(--inv-bg); color:var(--inv-fg); }
+  .btn.primary:hover { opacity:.85; }
+  .btn.ghost { border-color:var(--line); }
+  .btn.ghost:hover { background:var(--soft); }
+  .btn.sm { height:38px; padding:0 16px; font-size:14px; }
+
+  h1 { font-size:clamp(30px,6vw,46px); letter-spacing:-.04em; line-height:1.1; margin:48px 0 10px; }
+  .lead, .note { color:var(--muted); max-width:620px; }
+  .note { font-size:14px; }
+  .lab { display:grid; grid-template-columns:1fr 360px; gap:20px; margin-top:28px; align-items:start; }
+  @media (max-width:720px) { .lab { grid-template-columns:1fr; } }
+  label { display:block; font-size:13px; color:var(--muted); margin:0 0 6px; }
+  textarea, input { width:100%; border:1px solid var(--line); border-radius:12px; background:var(--bg); color:var(--fg); font:inherit; padding:10px 12px; }
+  textarea { resize:vertical; min-height:88px; }
+  .opts { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:12px 0 16px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0; }
+  .chip { border:1px solid var(--line); background:var(--bg); color:var(--fg); border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  .chip:hover { background:var(--soft); }
+  button.btn { cursor:pointer; font-family:inherit; }
+  button.btn:disabled { opacity:.35; cursor:default; }
+  .btn[hidden] { display:none; }
+  canvas { display:block; width:100%; aspect-ratio:1; border:1px solid var(--line); border-radius:14px; background:var(--soft); }
+  #status { font-size:13px; color:var(--muted); margin:10px 0; min-height:1.6em; overflow-wrap:anywhere; }
+  #status.err { color:#c4271c; }
+  .bar { height:4px; background:var(--line); border-radius:99px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--inv-bg); transition:width .2s; }
+  /* Footer */
+  footer { margin-top:80px; border-top:1px solid var(--line); padding:24px 0 40px; color:var(--muted); font-size:13px; }
+  footer .row { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; }
+  footer a { text-decoration:none; }
+  footer a:hover { color:var(--fg); }
+  footer .flinks { display:flex; flex-wrap:wrap; gap:16px; }
+
+  @media (prefers-reduced-motion:reduce) {
+    html { scroll-behavior:auto; }
+    * { transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container nav">
+    <a class="brand" href="./">
+      <span class="logo"><img src="logo.png" alt=""></span>
+      <span>OpenCompose</span>
+    </a>
+    <nav class="links" aria-label="Main">
+      <a href="./#models" class="hide-sm">Models</a>
+      <a href="./chat.html">Chat</a>
+      <a href="./imagelab.html" aria-current="page">Image Lab</a>
+      <button class="icon-btn" id="theme" aria-label="Toggle theme">Dark</button>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <h1>Image Lab</h1>
+  <p class="lead">Generate 256×256 images with Render1, running on your own device. Your prompts never leave your browser.</p>
+
+  <div class="lab">
+    <div>
+      <label for="prompt">Prompt</label>
+      <textarea id="prompt">a mountain lake at sunset</textarea>
+      <div class="chips">
+        <button class="chip">a mountain lake at sunset</button>
+        <button class="chip">a red barn in a snowy field</button>
+        <button class="chip">a bowl of fresh strawberries</button>
+      </div>
+      <div class="opts">
+        <div><label for="steps">Steps</label><input id="steps" type="number" min="10" max="60" value="30"></div>
+        <div><label for="cfg">Guidance</label><input id="cfg" type="number" min="1" max="12" step="0.5" value="5"></div>
+        <div><label for="seed">Seed</label><input id="seed" type="number" min="0" placeholder="random"></div>
+      </div>
+      <button class="btn primary" id="go">Generate</button>
+      <p class="note">The first run downloads about 600 MB, which your browser then tries to cache. Uses your GPU through WebGPU, or falls back to the much slower CPU.</p>
+    </div>
+    <div>
+      <canvas id="out" width="256" height="256" role="img" aria-label="Generated image"></canvas>
+      <div id="status" aria-live="polite"></div>
+      <div class="bar"><i id="prog"></i></div>
+      <p><a class="btn ghost sm" id="save" download="render1.png" hidden>Download PNG</a></p>
+    </div>
+  </div>
+
+  <p class="note">Render1 is experimental: images are soft, and faces, hands, text and complex prompts often fail. It has no safety checker.
+    <a href="https://huggingface.co/opencompose/render1" target="_blank" rel="noopener">Model on Hugging Face</a></p>
+</main>
+
+<footer>
+  <div class="container row">
+    <span>© <span id="year"></span> OpenCompose</span>
+    <div class="flinks">
+      <a href="./">Home</a>
+      <a href="./chat.html">Chat</a>
+      <a href="https://huggingface.co/opencompose/render1" target="_blank" rel="noopener">Hugging Face</a>
+      <a href="https://github.com/opencomposeai" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const root = document.documentElement, btn = document.getElementById('theme');
+  try { root.dataset.theme = localStorage.getItem('theme') || 'light'; } catch {}
+  const sync = () => btn.textContent = root.dataset.theme === 'dark' ? 'Light' : 'Dark';
+  sync();
+  btn.onclick = () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('theme', root.dataset.theme); } catch {}
+    sync();
+  };
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const MODEL = 'https://huggingface.co/opencompose/render1/resolve/main/web';
+const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
+const EOS = 49407;
+
+let ort, tokenizer;
+// ?device=cpu is the fallback for GPUs that are missing or too small
+const CPU = new URLSearchParams(location.search).get('device') === 'cpu' || !navigator.gpu;
+const sessions = {};
+
+const status = (text, fraction, error) => {
+  $('status').textContent = text;
+  $('status').className = error ? 'err' : '';
+  if (fraction !== undefined) $('prog').style.width = Math.round(fraction * 100) + '%';
+};
+
+async function download(name) {
+  const url = `${MODEL}/${name}.onnx`;
+  let cache;
+  try {
+    cache = await caches.open('render1-v2');
+    const hit = await cache.match(url);
+    if (hit) return new Uint8Array(await hit.arrayBuffer());
+  } catch {}
+
+  const res = await fetch(url);
+  if (res.status === 404) throw new Error('The browser (ONNX) files for Render1 have not been published yet.');
+  if (!res.ok) throw new Error(`Download failed (${res.status}) for ${name}.onnx`);
+
+  const total = Number(res.headers.get('content-length')) || 0;
+  const reader = res.body.getReader();
+  let data = new Uint8Array(total || 1 << 20), loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (loaded + value.length > data.length) {
+      const bigger = new Uint8Array(Math.max(data.length * 2, loaded + value.length));
+      bigger.set(data.subarray(0, loaded));
+      data = bigger;
+    }
+    data.set(value, loaded);
+    loaded += value.length;
+    status(`Downloading ${name}… ${(loaded / 1e6).toFixed(0)} MB`, total ? loaded / total : 0);
+  }
+  data = data.subarray(0, loaded);
+  try { await cache?.put(url, new Response(data)); } catch {} // storage full: just don't cache
+  return data;
+}
+
+async function load() {
+  if (!CPU && !(await navigator.gpu.requestAdapter())) throw new Error('No WebGPU adapter found.');
+
+  if (!ort) {
+    status('Loading runtime…', 0);
+    ort = await import(ORT + (CPU ? 'ort.wasm.min.mjs' : 'ort.webgpu.min.mjs'));
+    ort.env.wasm.wasmPaths = ORT;
+    ort.env.wasm.proxy = CPU; // run in a worker so the page does not freeze
+  }
+  if (!tokenizer) {
+    const { AutoTokenizer } = await import(TJS);
+    tokenizer = await AutoTokenizer.from_pretrained('Xenova/clip-vit-large-patch14');
+  }
+  for (const name of ['text_encoder', 'unet', 'vae_decoder']) {
+    if (sessions[name]) continue;
+    const bytes = await download(name);
+    status(`Preparing ${name}…`, 1);
+    sessions[name] = await ort.InferenceSession.create(bytes, {
+      // the text encoder runs once per image, so keep it on the CPU to save GPU memory
+      executionProviders: [CPU || name === 'text_encoder' ? 'wasm' : 'webgpu'],
+    });
+  }
+}
+
+function tokenize(text) {
+  let ids = tokenizer.encode(text);
+  if (ids.length > 77) ids = [...ids.slice(0, 76), EOS];
+  return [...ids, ...Array(77 - ids.length).fill(EOS)];
+}
+
+// Seeded standard normal noise (mulberry32 + Box-Muller)
+function noise(n, seed) {
+  let a = seed >>> 0;
+  const rand = () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return Float32Array.from({ length: n }, () =>
+    Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()));
+}
+
+/* DPM-Solver++ (2M) with v-prediction, matching the repo's scheduler_config.json */
+async function sample(x, steps, predictV) {
+  const ac = [];
+  for (let i = 0, p = 1; i < 1000; i++) {
+    const b = Math.sqrt(0.00085) + (Math.sqrt(0.012) - Math.sqrt(0.00085)) * i / 999;
+    p *= 1 - b * b;
+    ac.push(p);
+  }
+  const ts = Array.from({ length: steps }, (_, i) => Math.round(999 * (steps - i) / steps));
+  const sigma = [...ts.map(t => Math.sqrt((1 - ac[t]) / ac[t])), 0];
+  const alpha = (s) => 1 / Math.sqrt(s * s + 1);
+  const lambda = (s) => -Math.log(s);
+
+  let prev = null;
+  for (let i = 0; i < steps; i++) {
+    const v = await predictV(x, ts[i], i);
+    const s = sigma[i], next = sigma[i + 1], a = alpha(s);
+    const x0 = x.map((xi, k) => a * xi - s * a * v[k]);
+
+    if (next === 0) return x0;
+
+    const h = lambda(next) - lambda(s);
+    const keep = (next * alpha(next)) / (s * a);
+    const c = -alpha(next) * (Math.exp(-h) - 1);
+    const r = prev ? (lambda(s) - lambda(sigma[i - 1])) / h : 0;
+    x = x.map((xi, k) => {
+      const d = prev ? x0[k] + (x0[k] - prev[k]) / (2 * r) : x0[k];
+      return keep * xi + c * d;
+    });
+    prev = x0;
+  }
+  return x;
+}
+
+async function generate() {
+  const prompt = $('prompt').value.trim();
+  if (!prompt) return status('Type a prompt first.', 0, true);
+
+  const clamp = (v, lo, hi, d) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
+  const steps = Math.round(clamp(parseFloat($('steps').value), 10, 60, 30));
+  const cfg = clamp(parseFloat($('cfg').value), 1, 12, 5);
+  const typed = parseInt($('seed').value, 10);
+  const seed = Number.isFinite(typed) ? typed : Math.floor(Math.random() * 1e9);
+
+  $('go').disabled = true;
+  try {
+    await load();
+    status('Reading prompt…', 0);
+    const ids = Int32Array.from([...tokenize(''), ...tokenize(prompt)]);
+    const { hidden_states } = await sessions.text_encoder.run({
+      input_ids: new ort.Tensor('int32', ids, [2, 77]),
+    });
+    const embedData = (await hidden_states.getData()).slice();
+    if (CPU) { // free memory before the image steps
+      await sessions.text_encoder.release();
+      delete sessions.text_encoder;
+    }
+
+    const n = 4 * 32 * 32;
+    const latent = await sample(noise(n, seed), steps, async (x, t, i) => {
+      status(`Step ${i + 1} of ${steps}${CPU ? ' (CPU, slow)' : ''}`, (i + 1) / steps);
+      const both = new Float32Array(2 * n);
+      both.set(x);
+      both.set(x, n);
+      const { out_sample } = await sessions.unet.run({
+        sample: new ort.Tensor('float32', both, [2, 4, 32, 32]),
+        timestep: new ort.Tensor('float32', Float32Array.of(t), [1]),
+        // a fresh copy each step: the worker takes ownership of the buffer
+        encoder_hidden_states: new ort.Tensor('float32', embedData.slice(), [2, 77, 768]),
+      });
+      const o = await out_sample.getData();
+      return x.map((_, k) => o[k] + cfg * (o[n + k] - o[k]));
+    });
+
+    status(CPU ? 'Decoding image… this can take a few minutes on CPU' : 'Decoding image…', 1);
+    const { image } = await sessions.vae_decoder.run({
+      latent: new ort.Tensor('float32', latent, [1, 4, 32, 32]),
+    });
+    const px = await image.getData();
+    const img = new ImageData(256, 256);
+    for (let p = 0; p < 65536; p++) {
+      for (let c = 0; c < 3; c++) img.data[4 * p + c] = (px[c * 65536 + p] / 2 + 0.5) * 255;
+      img.data[4 * p + 3] = 255;
+    }
+    $('out').getContext('2d').putImageData(img, 0, 0);
+    $('out').setAttribute('aria-label', prompt);
+    $('save').href = $('out').toDataURL('image/png');
+    $('save').hidden = false;
+    status(`Done · seed ${seed}`, 1);
+  } catch (e) {
+    console.error(e);
+    if (!CPU && /createBuffer|memory|adapter|device|GPU/i.test(e.message || String(e))) {
+      status('Your GPU cannot run this model. Switching to CPU…', 0, true);
+      setTimeout(() => { location.search = '?device=cpu'; }, 2000);
+      return;
+    }
+    status(e.message || String(e), 0, true);
+  }
+  $('go').disabled = false;
+}
+
+$('go').onclick = generate;
+if (CPU) {
+  $('steps').value = 15;
+  status('CPU mode: slower, expect several minutes per image. Click Generate.');
+}
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => { $('prompt').value = c.textContent; });
+</script>
+</body>
+</html>
