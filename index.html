@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>OpenCompose · Compose1, Compose2 &amp; Compose3</title>
+<title>OpenCompose · Compose and Render models</title>
 <meta name="description" content="Compose1 (123M), Compose2 (197M) and Compose3 (197M) are small language models by OpenCompose. They give short answers and run in your browser.">
 <link rel="icon" type="image/png" href="logo.png">
 <style>
@@ -117,6 +117,7 @@
     </a>
     <nav class="links" aria-label="Main">
       <a href="#models" class="hide-sm">Models</a>
+      <a href="#image-models" class="hide-sm">Image</a>
       <a href="#about" class="hide-sm">About</a>
       <a href="#run" class="hide-sm">Run locally</a>
       <a href="#api" class="hide-sm">API</a>
@@ -135,7 +136,7 @@
       <a class="btn primary" href="./chat.html?model=compose3">Chat with Compose3</a>
       <a class="btn ghost" href="./chat.html?model=compose2">Chat with Compose2</a>
       <a class="btn ghost" href="./chat.html?model=compose1">Chat with Compose1</a>
-      <a class="btn ghost" href="./imagelab.html">Image Lab (Render1)</a>
+      <a class="btn ghost" href="./imagelab.html">Image Lab (Render1 &amp; Render2)</a>
       <a class="btn ghost" href="https://huggingface.co/opencompose" target="_blank" rel="noopener">Hugging Face</a>
     </div>
   </section>
@@ -188,6 +189,46 @@
       </div>
     </div>
     <p class="note">Compose2 was pre-trained on about 0.8B tokens (FineWeb-Edu, Cosmopedia, FineMath, Simple Wikipedia, TinyStories) and fine-tuned on concise-answer chat data. Compose3 starts from Compose2's weights and is further trained on answers written by Qwen2.5-0.5B-Instruct (18k prompts from SmolTalk, Alpaca-cleaned, Dolly-15k and Everyday-Conversations). Like Compose1, they are fluent but often wrong, so treat them as demos. Check the training dataset and teacher model licenses before commercial use.</p>
+  </section>
+
+  <section class="block" id="image-models">
+    <h2>Image models</h2>
+    <p>The Render family: small text-to-image models with a UNet trained from scratch. Both generate 256&times;256 images and run in your browser in Image Lab.</p>
+    <div class="cards two">
+      <div class="card">
+        <h3>Render1</h3>
+        <p>General-purpose images from short prompts. Experimental: images are soft, and faces, hands, text and complex prompts often fail.</p>
+        <dl class="facts">
+          <div><dt>UNet parameters</dt><dd>114M</dd></div>
+          <div><dt>Resolution</dt><dd>256&times;256</dd></div>
+          <div><dt>Training data</dt><dd>text-to-image-2M (50k images)</dd></div>
+          <div><dt>Training</dt><dd>75 min, 2,333 steps, T4</dd></div>
+          <div><dt>License</dt><dd>MIT</dd></div>
+          <div><dt>Formats</dt><dd>Safetensors, ONNX (web)</dd></div>
+        </dl>
+        <div class="cta">
+          <a class="btn ghost sm" href="./imagelab.html?model=render1">Image Lab</a>
+          <a class="btn ghost sm" href="https://huggingface.co/opencompose/render1" target="_blank" rel="noopener">Hugging Face</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Render2 <span class="tag">&middot; new</span></h3>
+        <p>Trained on face portraits, so it only makes face-style images. Prompts work best starting with &ldquo;a portrait photo of&rdquo;.</p>
+        <dl class="facts">
+          <div><dt>UNet parameters</dt><dd>141M</dd></div>
+          <div><dt>Resolution</dt><dd>256&times;256</dd></div>
+          <div><dt>Training data</dt><dd>openfaces (~2k images)</dd></div>
+          <div><dt>Training</dt><dd>~90 min, 16,319 steps, T4</dd></div>
+          <div><dt>License</dt><dd>Apache-2.0</dd></div>
+          <div><dt>Formats</dt><dd>Safetensors, ONNX (web)</dd></div>
+        </dl>
+        <div class="cta">
+          <a class="btn primary sm" href="./imagelab.html?model=render2">Image Lab</a>
+          <a class="btn ghost sm" href="https://huggingface.co/opencompose/render2" target="_blank" rel="noopener">Hugging Face</a>
+        </div>
+      </div>
+    </div>
+    <p class="note">Both models use the frozen <code>stabilityai/sd-vae-ft-mse</code> VAE and <code>openai/clip-vit-large-patch14</code> text encoder, and only the UNet was trained. Render1 was trained on 50,000 images from jackyhate/text-to-image-2M; Render2 on about 2k images from opencompose/openfaces, captioned with BLIP. Neither has a safety checker, so treat them as experiments.</p>
   </section>
 
   <section class="block" id="about">
@@ -255,7 +296,30 @@ response = compose3.chat("What is the capital of France?")
 print(response)</code></pre>
     </div>
 
-    <p class="note">Or download the files directly from the <a href="https://huggingface.co/opencompose/compose1/tree/main" target="_blank" rel="noopener">Compose1</a>, <a href="https://huggingface.co/opencompose/compose2/tree/main" target="_blank" rel="noopener">Compose2</a> or <a href="https://huggingface.co/opencompose/compose3/tree/main" target="_blank" rel="noopener">Compose3</a> repository.</p>
+    <div class="run-group">
+      <h3>Render1</h3>
+      <div class="label">Python (diffusers)</div>
+      <pre><code>import torch
+from diffusers import DiffusionPipeline
+
+pipe = DiffusionPipeline.from_pretrained("opencompose/render1", torch_dtype=torch.float16).to("cuda")
+image = pipe("a mountain lake at sunset", num_inference_steps=30, guidance_scale=5.0).images[0]
+image.save("out.png")</code></pre>
+    </div>
+
+    <div class="run-group">
+      <h3>Render2</h3>
+      <div class="label">Python (diffusers)</div>
+      <pre><code>import torch
+from diffusers import StableDiffusionPipeline
+
+pipe = StableDiffusionPipeline.from_pretrained("opencompose/render2", torch_dtype=torch.float16).to("cuda")
+image = pipe("a portrait photo of a smiling woman with long brown hair",
+             height=256, width=256, num_inference_steps=30, guidance_scale=4.0).images[0]
+image.save("out.png")</code></pre>
+    </div>
+
+    <p class="note">Or download the files directly from the <a href="https://huggingface.co/opencompose/compose1/tree/main" target="_blank" rel="noopener">Compose1</a>, <a href="https://huggingface.co/opencompose/compose2/tree/main" target="_blank" rel="noopener">Compose2</a> or <a href="https://huggingface.co/opencompose/compose3/tree/main" target="_blank" rel="noopener">Compose3</a> repository, or <a href="https://huggingface.co/opencompose/render1/tree/main" target="_blank" rel="noopener">Render1</a> or <a href="https://huggingface.co/opencompose/render2/tree/main" target="_blank" rel="noopener">Render2</a> for the image models.</p>
   </section>
 
   <section class="block" id="api">
